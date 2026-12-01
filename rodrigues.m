@@ -1,7 +1,6 @@
+%'rodrigues':transform rotation matrix into rotation vector and viceversa.
 function	[out,dout]=rodrigues(in)
-
-% RODRIGUES	Transform rotation matrix into rotation vector and viceversa.
-%		
+		
 %		Sintax:  [OUT]=RODRIGUES(IN)
 % 		If IN is a 3x3 rotation matrix then OUT is the
 %		corresponding 3x1 rotation vector

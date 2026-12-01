@@ -76,14 +76,14 @@ if ~isempty(huvmat)
     end
     test_edit_vect=get(hhuvmat.edit_vect,'Value') && ~test_create && ~(isequal(obj_tag,'proj_object')||isequal(obj_tag,'DeformPoint')) ;%test for vector editing,  priority 4
     test_cal=isequal(get(hhuvmat.MenuCalib,'checked'),'on');% test for calibration
-    if test_cal% test for calibration popints,  priority 6
+    if test_cal% test for calibration points,  priority 6
         h_calib=findobj(allchild(0),'tag','geometry_calib');
         if isempty(h_calib)
             test_cal=0;
             set(hhuvmat.MenuCalib,'checked','off');% test for calibration off
         else
-            hh_calib=guidata(h_calib);
-            test_cal=get(hh_calib.CheckEnableMouse,'Value');
+            AppData=h_calib.RunningAppInstance;
+            test_cal=AppData.CheckEnableMouse.Value;
         end
     end
 end
@@ -488,21 +488,21 @@ end
 %% create calibration points if the GUI geometry_calib is opened, if the main axes PlotAxes of uvmat has ben selected
 if  test_cal && ~isempty(haxes) && strcmp(get(haxes,'tag'),'PlotAxes')
     h_geometry_calib=findobj(allchild(0),'Name','geometry_calib'); %find the geomterty_calib GUI
-    hh_geometry_calib=guidata(h_geometry_calib);
-    h_CheckEnableMouse=hh_geometry_calib.CheckEnableMouse;
-    if isequal(get(h_CheckEnableMouse,'Value'),1) && ~isempty(haxes)
+    AppData=h_geometry_calib.RunningAppInstance;
+    %hh_geometry_calib=guidata(h_geometry_calib);
+    CheckEnableMouse=AppData.CheckEnableMouse.Value;
+    if CheckEnableMouse && ~isempty(haxes)
         if ~isequal(get(hhuvmat.TransformName,'Value'),1) %active only with no transform (px coordinates)
             set(hhuvmat.TransformName,'Value',1)
             uvmat('TransformName_Callback',hObject,eventdata,hhuvmat); %file input with xml reading  in uvmat
             set(hhuvmat.CheckFixLimits,'Value',0)% put FixedLimits option to 'off' (to sse the whole field)
             return
         end
-        h_ListCoord=hh_geometry_calib.ListCoord; %findobj(h_geometry_calib,'Tag','ListCoord');
-        Coord=get(h_ListCoord,'Data');
-        if size(Coord,2)>6
-        Coord(:,7:end)=[];
-        end
-        %data=read_geometry_calib(Coord);%transform char cell to numbers
+       % h_ListCoord=hh_geometry_calib.ListCoord; %findobj(h_geometry_calib,'Tag','ListCoord');
+        Coord=AppData.ListCoord.Data;
+%         if size(Coord,2)>6
+%             Coord(:,7:end)=[];
+%         end
         xlim=get(haxes,'XLim');
         ind_range_x=abs((xlim(2)-xlim(1))/50);
         ylim=get(haxes,'YLim');
@@ -510,21 +510,20 @@ if  test_cal && ~isempty(haxes) && strcmp(get(haxes,'tag'),'PlotAxes')
         ind_range=sqrt(ind_range_x*ind_range_y);
         test_newpoint=1;
         %if size(data.Coord,2)>=5 %if calibration points already exist
-        if ~isempty(Coord)
-        XCoord=(Coord(:,4));
-        YCoord=(Coord(:,5));
-        index_point=find((XCoord<xy(1,1)+ind_range) & (XCoord>xy(1,1)-ind_range) & ...%flagx=1 for the vectors with x position selected by the mouse
-            (YCoord<xy(1,2)+ind_range) & (YCoord>xy(1,2)-ind_range),1);%find the first calibration point in the neighborhood of the mouse
-        test_newpoint=isempty(index_point);%test for no existing calibration point near the mouse position
+        if ~isempty(Coord)%~all(cellfun(@isempty, Coord))
+            XCoord=Coord(:,4);% x coordinate in image units
+            YCoord=Coord(:,5);% y coordinate in image units
+            index_point=find((XCoord<xy(1,1)+ind_range) & (XCoord>xy(1,1)-ind_range) & ...%flagx=1 for the vectors with x position selected by the mouse
+                (YCoord<xy(1,2)+ind_range) & (YCoord>xy(1,2)-ind_range),1);%find the first calibration point in the neighborhood of the mouse
+            test_newpoint=isempty(index_point);%test for no existing calibration point near the mouse position
         end
-        %end
-        %val=find(Data.Coord(:,6));
-        
+
         %create a new calib point if we are not close to an existing one
         hh=findobj('Tag','calib_points');%look for handle of calibration points
         if test_newpoint
-            Coord=[Coord;[0 0 0 xy(1,1) xy(1,2) 0]];
-            set(h_ListCoord,'Data',Coord)
+            Coord=[Coord;[0 0 0 xy(1,1) xy(1,2)]];
+            AppData.ListCoord.Data=Coord;
+           % set(h_ListCoord,'Data',Coord)
         end
         if isempty(hh)
             hh=line(Coord(:,4),Coord(:,5),'Color','m','Tag','calib_points','LineStyle','none','Marker','+');
@@ -532,11 +531,11 @@ if  test_cal && ~isempty(haxes) && strcmp(get(haxes,'tag'),'PlotAxes')
             set(hh,'XData',Coord(:,4))
             set(hh,'YData',Coord(:,5))
         end
-         if test_newpoint
-             set(hh,'UserData',size(Coord,1))% flag the points to edit mode
-         else
-             set(hh,'UserData',index_point)% mark the selected point index for future mouse motion
-         end
+        if test_newpoint
+            set(hh,'UserData',size(Coord,1))% flag the points to edit mode
+        else
+            set(hh,'UserData',index_point)% mark the selected point index for future mouse motion
+        end
         hhh=findobj('Tag','calib_marker');%look for handle of point marker (circle)
         if ~isempty(hhh)
             set(hhh,'Position',[xy(1,1)-ind_range/2 xy(1,2)-ind_range/2 ind_range ind_range])

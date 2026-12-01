@@ -337,10 +337,11 @@ end
 h_geometry_calib=findobj(allchild(0),'Name','geometry_calib'); %find the geomterty_calib GUI
 if strcmp(htype,'axes') && ~CheckZoom && ~isempty(h_geometry_calib)
     pointershape='crosshair';%default for geometry_calib: ready to create new points
-    hh_geometry_calib=guidata(h_geometry_calib);
-    if  ~isempty(xy) && isfield(hh_geometry_calib,'ListCoord')
-        h_ListCoord=hh_geometry_calib.ListCoord; %findobj(h_geometry_calib,'Tag','ListCoord');
-        data.Coord=get(h_ListCoord,'Data');
+    %hh_geometry_calib=guidata(h_geometry_calib);
+    AppData=h_geometry_calib.RunningAppInstance;
+    if  ~isempty(xy) %&& isfield(hh_geometry_calib,'ListCoord')
+       % h_ListCoord=hh_geometry_calib.ListCoord; %findobj(h_geometry_calib,'Tag','ListCoord');
+        data.Coord=AppData.ListCoord.Data;
         if isnumeric(data.Coord)&&~isempty(data.Coord)
             if test_transform
                 XCoord=(data.Coord(:,1));
@@ -352,20 +353,17 @@ if strcmp(htype,'axes') && ~CheckZoom && ~isempty(h_geometry_calib)
             xy=get(CurrentAxes,'CurrentPoint');%xy(1,1),xy(1,2): current x,y positions in axes coordinates
             if ~isempty(xy)
                 xlim=get(CurrentAxes,'XLim');
-%                 ind_range_x=abs((xlim(2)-xlim(1))/50);
                 ylim=get(CurrentAxes,'YLim');
                 ind_range=max(abs(xlim(2)-xlim(1)),abs(ylim(end)-ylim(1)))/25;%defines the size of the circle marker
-%                 ind_range_y=abs((ylim(2)-ylim(1))/50);
-%                 ind_range=sqrt(ind_range_x*ind_range_y);
                 index_point=find((XCoord<xy(1,1)+ind_range/2) & (XCoord>xy(1,1)-ind_range/2) & ...%flagx=1 for the vectors with x position selected by the mouse
                     (YCoord<xy(1,2)+ind_range/2) & (YCoord>xy(1,2)-ind_range/2),1);%find the first calibration point in the neighborhood of the mouse
                 if ~isempty(index_point)
                     pointershape='arrow';% default pointer is an arrow
                 end
                 hh=findobj('Tag','calib_points');%look for handle of calibration points
-                if ~isempty(hh) && ~isempty(get(hh,'UserData')) %&& get(hh_geometry_calib.CheckEnableMouse,'Value')
+                if ~isempty(hh) && ~isempty(get(hh,'UserData')) && AppData.CheckEnableMouse.Value
                     %set(hh,'UserData',index_point)
-                    index_point=get(hh,'UserData');
+                    index_point=get(hh,'UserData')
                     if isnumeric(index_point)
                     XCoord(index_point)=xy(1,1);
                     YCoord(index_point)=xy(1,2);
@@ -374,11 +372,7 @@ if strcmp(htype,'axes') && ~CheckZoom && ~isempty(h_geometry_calib)
                     end
                 end
                 if ~isempty(index_point)&& isnumeric(index_point)
-                    set(hh_geometry_calib.CoordLine,'String',num2str(index_point))
-                   % Data=get(h_ListCoord,'Data');
-%                     Data(:,6)=zeros(size(Data,1),1);
-%                     Data(index_point,6)=-1;%mrk the point on the GUI geometry_calib
-%                     set(h_ListCoord,'Data',Data);
+                    AppData.ListCoord.Selection=index_point;
                     hhh=findobj('Tag','calib_marker');%look for handle of point marker (circle)
                     if ~isempty(hhh)
                         set(hhh,'Position',[XCoord(index_point)-ind_range/2 YCoord(index_point)-ind_range/2 ind_range ind_range])

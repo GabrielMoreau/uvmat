@@ -1,11 +1,12 @@
+%'normalize_pixels: computes the normalized coordinates xn given the pixel coordinates x_kk
+%and the intrinsic camera parameters fc, cc and kc.
 function [xn] = normalize_pixel(x_kk,fc,cc,kc,alpha_c)
 
 %normalize
 %
 %[xn] = normalize_pixel(x_kk,fc,cc,kc,alpha_c)
 %
-%Computes the normalized coordinates xn given the pixel coordinates x_kk
-%and the intrinsic camera parameters fc, cc and kc.
+
 %
 %INPUT: x_kk: Feature locations on the images
 %       fc: Camera focal length

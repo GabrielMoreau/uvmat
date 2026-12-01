@@ -1,4 +1,5 @@
-%'px_XYZ': transforms physical to image coordinates. 
+%'px_XYZ': transforms physical to image coordinates in a pointwise way. It is called by phys
+%and px to act on images or velocity fields
 %------------------------------------------------------------------------
 %[X,Y]=px_XYZ(Calib,Slice,Xphys,Yphys,Zphys)
 %------------------------------------------------------------------------           
@@ -7,7 +8,9 @@
 %------------------------------------------------------------------------
 % INPUT:
 % Calib: structure containing calibration parameters
-% Slice: structure indicating the plane cut position
+% Slice: structure indicating the plane cut position, used only for the
+         % refraction index correction:  Slice.InterfaceCoord and Slice.RefractionIndex
+         % set Slice=[] in the absence of refraction index correction
 % Xphys,Yphys,Zphys; vectors of physical coordinates for a set of points
 
 %=======================================================================
@@ -33,19 +36,20 @@ if ~exist('Zphys','var')
     Zphys=0;
 end
 if ~isfield(Calib,'fx_fy')
-     Calib.fx_fy=[1 1];
+    Calib.fx_fy=[1 1];
 end
 if ~isfield(Calib,'Tx_Ty_Tz')
-     Calib.Tx_Ty_Tz=[0 0 1];
+    Calib.Tx_Ty_Tz=[0 0 1];
 end
 
 %make polynomial correction on phys coordinates if relevant
-if isfield(Calib,'Polyfit_y')
-   Yphys= Yphys+polyval(Calib.Polyfit_y,Xphys);
+if isfield(Calib,'PolyCoeff_y')
+    Yphys= Yphys+polyval_2D(Calib.PolyCoeff_y,Xphys,Yphys);%polyval(Calib.Polyfit_y,Xphys);
 end
-if isfield(Calib,'Polyfit_x')
-   Xphys= Xphys+polyval(Calib.Polyfit_x,Xphys);
+if isfield(Calib,'PolyCoeff_x')
+    Xphys=Xphys+ polyval_2D(Calib.PolyCoeff_x,Xphys,Yphys);%polyval(Calib.Polyfit_x,Xphys);
 end
+
 
 %%%%%%%%%%%%%
 if isempty(Slice)
@@ -61,7 +65,6 @@ if isfield(Calib,'R')
             Zphys=H-(H-Zphys)/Slice.RefractionIndex; %corrected z (virtual object)Calib
         end
     end
-    
     %camera coordinates
     xc=R(1)*Xphys+R(2)*Yphys+R(3)*Zphys+Calib.Tx_Ty_Tz(1);
     yc=R(4)*Xphys+R(5)*Yphys+R(6)*Zphys+Calib.Tx_Ty_Tz(2);

@@ -158,8 +158,8 @@ PosWall2=zeros(1,Npx);% initialise variance of y position of the wall in px coor
 for index_i=1:numel(i_indices)
     for index_j=1:numel(j_indices)
         if CheckRelabel
-            [ImageName,FrameIndex]=index2filename(XmlData{1}.FileSeries,i_indices(index_i),j_indices(index_j),last_j);
-            ImageName=fullfile(RootPath{1},SubDir{1},ImageName);% include path
+            [ImageName,FrameIndex]=index2filename(XmlData.FileSeries,i_indices(index_i),j_indices(index_j),last_j);
+            ImageName=fullfile(RootPath,SubDir,ImageName);% include path
         else
             ImageName=fullfile_indices(fullfile(RootPath,SubDir,RootFile),FileExt,NomType,i_indices(index_i),[],j_indices(index_j));
             FrameIndex=frame_index(index_j,index_i);

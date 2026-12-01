@@ -1,10 +1,7 @@
+%'project_points2': projects a 3D structure onto the image plane.
 function [xp,dxpdom,dxpdT,dxpdf,dxpdc,dxpdk,dxpdalpha] = project_points2(X,om,T,f,c,k,alpha)
 
-%project_points2.m
-%
 %[xp,dxpdom,dxpdT,dxpdf,dxpdc,dxpdk] = project_points2(X,om,T,f,c,k,alpha)
-%
-%Projects a 3D structure onto the image plane.
 %
 %INPUT: X: 3D structure in the world coordinate frame (3xN matrix for N points)
 %       (om,T): Rigid motion parameters between world coordinate frame and camera reference frame
@@ -43,7 +40,6 @@ function [xp,dxpdom,dxpdT,dxpdf,dxpdc,dxpdk,dxpdalpha] = project_points2(X,om,T,
 %
 %NOTE: About 90 percent of the code takes care fo computing the Jacobian matrices
 %
-%
 %Important function called within that program:
 %
 %rodrigues.m: Computes the rotation matrix corresponding to a rotation vector
@@ -51,37 +47,36 @@ function [xp,dxpdom,dxpdT,dxpdf,dxpdc,dxpdk,dxpdalpha] = project_points2(X,om,T,
 %rigid_motion.m: Computes the rigid motion transformation of a given structure
 
 
-if nargin < 7,
+if nargin < 7
     alpha = 0;
-    if nargin < 6,
+    if nargin < 6
         k = zeros(5,1);
-        if nargin < 5,
+        if nargin < 5
             c = zeros(2,1);
-            if nargin < 4,
+            if nargin < 4
                 f = ones(2,1);
-                if nargin < 3,
+                if nargin < 3
                     T = zeros(3,1);
-                    if nargin < 2,
+                    if nargin < 2
                         om = zeros(3,1);
-                        if nargin < 1,
+                        if nargin < 1
                             error('Need at least a 3D structure to project (in project_points.m)');
                             return;
-                        end;
-                    end;
-                end;
-            end;
-        end;
-    end;
-end;
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
 
+[~,n] = size(X);
 
-[m,n] = size(X);
-
-if nargout > 1,
+if nargout > 1
     [Y,dYdom,dYdT] = rigid_motion(X,om,T);
 else
     Y = rigid_motion(X,om,T);
-end;
+end
 
 
 inv_Z = 1./Y(3,:);
@@ -92,7 +87,7 @@ x = (Y(1:2,:) .* (ones(2,1) * inv_Z)) ;
 bb = (-x(1,:) .* inv_Z)'*ones(1,3);
 cc = (-x(2,:) .* inv_Z)'*ones(1,3);
 
-if nargout > 1,
+if nargout > 1
     dxdom = zeros(2*n,3);
     dxdom(1:2:end,:) = ((inv_Z')*ones(1,3)) .* dYdom(1:3:end,:) + bb .* dYdom(3:3:end,:);
     dxdom(2:2:end,:) = ((inv_Z')*ones(1,3)) .* dYdom(2:3:end,:) + cc .* dYdom(3:3:end,:);
@@ -100,46 +95,46 @@ if nargout > 1,
     dxdT = zeros(2*n,3);
     dxdT(1:2:end,:) = ((inv_Z')*ones(1,3)) .* dYdT(1:3:end,:) + bb .* dYdT(3:3:end,:);
     dxdT(2:2:end,:) = ((inv_Z')*ones(1,3)) .* dYdT(2:3:end,:) + cc .* dYdT(3:3:end,:);
-end;
+end
 
 
 % Add distortion:
 
 r2 = x(1,:).^2 + x(2,:).^2;
 
-if nargout > 1,
+if nargout > 1
     dr2dom = 2*((x(1,:)')*ones(1,3)) .* dxdom(1:2:end,:) + 2*((x(2,:)')*ones(1,3)) .* dxdom(2:2:end,:);
     dr2dT = 2*((x(1,:)')*ones(1,3)) .* dxdT(1:2:end,:) + 2*((x(2,:)')*ones(1,3)) .* dxdT(2:2:end,:);
-end;
+end
 
 
 r4 = r2.^2;
 
-if nargout > 1,
+if nargout > 1
     dr4dom = 2*((r2')*ones(1,3)) .* dr2dom;
     dr4dT = 2*((r2')*ones(1,3)) .* dr2dT;
 end
 
 r6 = r2.^3;
 
-if nargout > 1,
+if nargout > 1
     dr6dom = 3*((r2'.^2)*ones(1,3)) .* dr2dom;
     dr6dT = 3*((r2'.^2)*ones(1,3)) .* dr2dT;
-end;
+end
 
 % Radial distortion:
 
 cdist = 1 + k(1) * r2 + k(2) * r4 + k(5) * r6;
 
-if nargout > 1,
+if nargout > 1
     dcdistdom = k(1) * dr2dom + k(2) * dr4dom + k(5) * dr6dom;
     dcdistdT = k(1) * dr2dT + k(2) * dr4dT + k(5) * dr6dT;
     dcdistdk = [ r2' r4' zeros(n,2) r6'];
-end;
+end
 
 xd1 = x .* (ones(2,1)*cdist);
 
-if nargout > 1,
+if nargout > 1
     dxd1dom = zeros(2*n,3);
     dxd1dom(1:2:end,:) = (x(1,:)'*ones(1,3)) .* dcdistdom;
     dxd1dom(2:2:end,:) = (x(2,:)'*ones(1,3)) .* dcdistdom;
@@ -154,7 +149,7 @@ if nargout > 1,
     dxd1dk = zeros(2*n,5);
     dxd1dk(1:2:end,:) = (x(1,:)'*ones(1,5)) .* dcdistdk;
     dxd1dk(2:2:end,:) = (x(2,:)'*ones(1,5)) .* dcdistdk;
-end;
+end
 
 
 % tangential distortion:
@@ -172,7 +167,7 @@ aa = (2*k(3)*x(2,:)+6*k(4)*x(1,:))'*ones(1,3);
 bb = (2*k(3)*x(1,:)+2*k(4)*x(2,:))'*ones(1,3);
 cc = (6*k(3)*x(2,:)+2*k(4)*x(1,:))'*ones(1,3);
 
-if nargout > 1,
+if nargout > 1
     ddelta_xdom = zeros(2*n,3);
     ddelta_xdom(1:2:end,:) = aa .* dxdom(1:2:end,:) + bb .* dxdom(2:2:end,:);
     ddelta_xdom(2:2:end,:) = bb .* dxdom(1:2:end,:) + cc .* dxdom(2:2:end,:);
@@ -186,16 +181,16 @@ if nargout > 1,
     ddelta_xdk(1:2:end,4) = a2';
     ddelta_xdk(2:2:end,3) = a3';
     ddelta_xdk(2:2:end,4) = a1';
-end;
+end
 
 
 xd2 = xd1 + delta_x;
 
-if nargout > 1,
+if nargout > 1
     dxd2dom = dxd1dom + ddelta_xdom ;
     dxd2dT = dxd1dT + ddelta_xdT;
     dxd2dk = dxd1dk + ddelta_xdk ;
-end;
+end
 
 
 % Add Skew:
@@ -203,7 +198,7 @@ end;
 xd3 = [xd2(1,:) + alpha*xd2(2,:);xd2(2,:)];
 
 % Compute: dxd3dom, dxd3dT, dxd3dk, dxd3dalpha
-if nargout > 1,
+if nargout > 1
     dxd3dom = zeros(2*n,3);
     dxd3dom(1:2:2*n,:) = dxd2dom(1:2:2*n,:) + alpha*dxd2dom(2:2:2*n,:);
     dxd3dom(2:2:2*n,:) = dxd2dom(2:2:2*n,:);
@@ -215,14 +210,14 @@ if nargout > 1,
     dxd3dk(2:2:2*n,:) = dxd2dk(2:2:2*n,:);
     dxd3dalpha = zeros(2*n,1);
     dxd3dalpha(1:2:2*n,:) = xd2(2,:)';
-end;
+end
 
 
 
 % Pixel coordinates:
-if length(f)>1,
+if length(f)>1
     xp = xd3 .* (f(:) * ones(1,n))  +  c(:)*ones(1,n);
-    if nargout > 1,
+    if nargout > 1
         coeff = reshape(f(:)*ones(1,n),2*n,1);
         dxpdom = (coeff*ones(1,3)) .* dxd3dom;
         dxpdT = (coeff*ones(1,3)) .* dxd3dT;
@@ -231,23 +226,23 @@ if length(f)>1,
         dxpdf = zeros(2*n,2);
         dxpdf(1:2:end,1) = xd3(1,:)';
         dxpdf(2:2:end,2) = xd3(2,:)';
-    end;
+    end
 else
     xp = f * xd3 + c*ones(1,n);
-    if nargout > 1,
+    if nargout > 1
         dxpdom = f  * dxd3dom;
         dxpdT = f * dxd3dT;
         dxpdk = f  * dxd3dk;
         dxpdalpha = f .* dxd3dalpha;
         dxpdf = xd3(:);
-    end;
-end;
+    end
+end
 
-if nargout > 1,
+if nargout > 1
     dxpdc = zeros(2*n,2);
     dxpdc(1:2:end,1) = ones(n,1);
     dxpdc(2:2:end,2) = ones(n,1);
-end;
+end
 
 
 return;

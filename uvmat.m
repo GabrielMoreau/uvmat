@@ -289,7 +289,7 @@ if exist('input','var')
             return
         end
         UvData.Field.ListVarName={'A','coord_y','coord_x'};
-        UvData.Field.VarDimName={{'coord_y','coord_x'},'cord_y','coord_x'};
+        UvData.Field.VarDimName={{'coord_y','coord_x'},'coord_y','coord_x'};
         UvData.Field.A=input;
         UvData.Field.coord_x=[0.5 size(input,2)-0.5];
         UvData.Field.coord_y=[size(input,1)-0.5 0.5];
@@ -307,9 +307,6 @@ else
         {date_str};...% date of latest modification in the package (excluding sub-folders)
         {''};...% line break for visual clarity
         infomsg];% message from GIT
-%     if ishandle(handles.UVMAT_title)
-%         set(handles.UVMAT_title,'String',display_string)
-%     end
   UvData.TitleText=  text(0.02,0.5,display_string,'FontSize',12,'Interpreter','none','FontWeight','bold','BackgroundColor','y');
 end
 set(handles.uvmat,'UserData',UvData)
@@ -329,7 +326,7 @@ varargout{1} = handles.output;% the only output argument is the handle to the GU
 
 %------------------------------------------------------------------------
 % --- executed when closing uvmat: delete or desactivate the associated figures if exist
-function closefcn(gcbo,eventdata)
+function closefcn(hObject,eventdata)
 %------------------------------------------------------------------------
 % delete GUI 'view_field' if detected
 hh=findobj(allchild(0),'tag','view_field');
@@ -347,11 +344,7 @@ if ~isempty(hh)
     hhh=findobj(hh,'tag','PLOT');
     set(hhh,'enable','off')
 end
-%delete the bowser if detected
-hh=findobj(allchild(0),'tag','browser');
-if ~isempty(hh)
-    delete(hh)
-end
+delete(hObject)
 
 %------------------------------------------------------------------------
 %--- activated when resizing the GUI uvmat
@@ -542,7 +535,7 @@ if ~ischar(eventdata)% uvmat not called by browse_data
 
     if isvalid(hbrowse_data)
         AppData=hbrowse_data.RunningAppInstance;
-        AppData.OpenFile.BusyAction='cancel';
+       % AppData.OpenFile.BusyAction='cancel';
         AppData.ListOptions.Value='pick data';
            uistack(hbrowse_data,'up')
     else
@@ -550,7 +543,7 @@ if ~ischar(eventdata)% uvmat not called by browse_data
         hbrowse_data=AppData.browse_data_fig;
     end
     waitfor(hbrowse_data,'Tag','DisplayFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-    InputFile=AppData.OpenFile.UserData;
+    InputFile=AppData.ViewFile.UserData;
     AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
 else
        InputFile=eventdata;% uvmat has been activated by data_browser_app and transferred the file name in the variable 'eventdata'
@@ -1033,10 +1026,10 @@ function create_object(data,handles)
 %% desactivate concurrent tools
 set(handles.MenuRuler,'checked','off')%desactivate ruler
 hgeometry_calib=findobj(allchild(0),'tag','geometry_calib');% search the GUI geometric calibration
-if ishandle(hgeometry_calib)
-    hhgeometry_calib=guidata(hgeometry_calib);
-    set(hhgeometry_calib.CheckEnableMouse,'Value',0)% desactivate mouse action in geometry_calib
-    set(hhgeometry_calib.CheckEnableMouse,'BackgroundColor',[0.7 0.7 0.7])
+if isvalid(hgeometry_calib)
+    AppData=hgeometry_calib.RunningAppInstance;
+    AppData.CheckEnableMouse.Value=false;% desactivate mouse action in geometry_calib
+    AppData.CheckEnableMouse.FontColor=[0.13 0.13 0.13];
 end
 set(handles.CheckEditObject,'Value',0)  %desactivate the object edit mode
 CheckEditObject_Callback([],[],handles)
@@ -1048,9 +1041,7 @@ UvData=get(handles.uvmat,'UserData');
 if isfield(UvData,'TitleText') && ishandle(UvData.TitleText)
     delete(UvData.TitleText)
 end
-% if ishandle(handles.UVMAT_title)
-%     delete(handles.UVMAT_title)     %delete the initial display of uvmat if no field has been entered yet
-% end
+
 
 %% initiate the new projection object
 
@@ -1691,9 +1682,16 @@ image(imflag);
 
 %% propose a mask name
 RootPath=get(handles.RootPath,'String');
-SubDir=get(handles.SubDir,'String');
+AppData=browse_data_app(RootPath,'pick a folder for the mask file')
+AppData.ProcessFile.Visible='on';
+AppData.ProcessFile.Text='use folder';
+hbrowse_data=AppData.browse_data_fig;
+waitfor(hbrowse_data,'Tag','ProcessFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
+[RootPath, SubDir]=read_browsedata (AppData);
+
+%SubDir=fullfile(ListPath,ListSubdir);
 maskindex=get(handles.masklevel,'Value');
-mask_name=fullfile_uvmat(RootPath,[SubDir '.mask'],'mask','.png','_1',maskindex);
+mask_name=fullfile_uvmat(RootPath,SubDir ,'mask','.png','_1',maskindex);
 answer=msgbox_uvmat('INPUT_TXT','mask file name:', mask_name);
 
 %% save the mask as requested
@@ -1753,47 +1751,31 @@ switch FileInfo.FileType
     
     case 'multimage'
         if strcmp(FileExt,'.tif') && ~isempty(regexp(RootFile,'^im', 'once'))% case of PCO images, document <FileSeries> in the xml file
-            ListParam={'Convention','NbFramePerFile','Dtj','NbDtj','Dti','NbDti'};
+            ListParam={'Convention','NbFramePerFile','Dtj','NbDtj','Dti','NbDti','Time0'};
             FileSeries.Convention='PCO';
             FileSeries.NbFramePerFile=FileInfo.NumberOfFrames;
-            hbrowse=browse_data(fullfile(RootPath,SubDir));
+%             hbrowse=browse_data(fullfile(RootPath,SubDir));
 
             hbrowse_data=findobj(allchild(0),'Name','browse_data');
-
-%  TODO
-% if isvalid(hbrowse_data)
-%         AppData=hbrowse_data.RunningAppInstance;
-%         AppData.ListOptions.Value='pick data';
-%            uistack(hbrowse_data,'up')
-%     else
-%         AppData=browse_data_app(fileparts(oldfile),'pick data');% open data browser
-%         hbrowse_data=AppData.browse_data_fig;
-%     end
-%     waitfor(hbrowse_data,'Tag','DisplayFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-%     InputFile=AppData.OpenFile.UserData;
-%     AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
-
-
-
-
-            [BurstTiming,errormsg] = set_param_input(ListParam,{'PCO',FileInfo.NumberOfFrames,'','','',''},[]);%fill an input panel with Matlab fct 'inputdlg'
-
+            if isvalid(hbrowse_data)
+                close(hbrowse_data)%suppress existing browser
+            end
+            AppData=browse_data_app(RootPath,'scan folders of images to relabel')
+ 
+            [BurstTiming,errormsg] = set_param_input(ListParam,{'PCO',FileInfo.NumberOfFrames,'','','','','.rec(PCO1)'},[]);%fill an input panel with Matlab fct 'inputdlg'
+            [ListPath, ListSubdir,ListDataSeries]=read_browsedata (AppData);
 
             FileSeries.Convention=BurstTiming.Convention; BurstTiming=rmfield(BurstTiming,'Convention');
             Camera.BurstTiming=BurstTiming;
             FileSeries.FileName={'im.tif';'im@0001.tif'};
             FileSeries.NbFramePerFile=BurstTiming.NbFramePerFile;
 
-            
-
-
-
-            [ListPath, ListSubdir]=read_browsedata (hbrowse);
             NbExp=numel(ListSubdir);
             for iexp=1:NbExp
                 %%%%%%%%%%%%%% read the initial time (project STAIRWAY)
                 RecFile=fullfile(ListPath{iexp},ListSubdir{iexp},'im.tif.rec');
-                RecFile
+                RecFile=regexprep(RecFile,'PCO2','PCO1');% use only the reference time of PCO1 for synchronisation
+                RecFile=regexprep(RecFile,'PCO3','PCO1');
                  lines=readlines(RecFile);
                   str_date=lines{3}
                 t_duration=duration(str_date(31:end));
@@ -2192,6 +2174,10 @@ function InputFileREFRESH_Callback(hObject, eventdata, handles)
 set(handles.InputFileREFRESH,'BackgroundColor',[1 1 0])% set button color to yellow to indicate that refresh is under action
 set(handles.uvmat,'Pointer','watch') % set the mouse pointer to 'watch'
 drawnow
+UvData=get(handles.uvmat,'UserData');
+if isfield(UvData,'TitleText') && ishandle(UvData.TitleText)
+    delete(UvData.TitleText)
+end
 [RootPath,SubDir,RootFile,FileIndices,FileExt]=read_file_boxes(handles);% get the current input file name:
 errormsg='';
 if isempty(RootFile)% open the file browser if the input file is not defined
@@ -4764,7 +4750,10 @@ switch field
         if strcmp(get(handles.VelType,'Visible'),'on')
             ParamIn.SwitchVarIndexTime='attribute';
             ListVelType=get(handles.VelType,'String');
+            VelType='civ1';%default
+            if ~isempty(ListVelType)
             VelType=ListVelType{get(handles.VelType,'Value')};
+            end
             switch VelType
                 case 'civ1'
                     ParamIn.TimeAttrName='Civ1_Time';

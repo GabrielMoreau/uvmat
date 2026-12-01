@@ -52,13 +52,12 @@ Step=FileSeries.NbFramePerFile;
 NbFiles=ceil(NbTime/Step);
 check_exist=zeros(1,NbFiles);
 for ifile=1:NbFiles
-    if ifile<=numel(FileSeries.FileName)
+    if ifile<=numel(FileSeries.FileName)% the file name is explicitly given
         FullFileName=fullfile(FilePath,FileSeries.FileName{ifile});
-    else
+    else% the file name index is extrapolated from the last available one
         FileIndex=ifile-numel(FileSeries.FileName)+i1;
         FileName=[RootFile num2str(FileIndex,numstring) FileExt];
         FullFileName=fullfile(FilePath,FileName);
-        %FullFileName=fullfile_uvmat(FilePath,'',RootFile,FileExt,NomType,FileIndex);
     end
     check_exist(ifile)=exist(FullFileName,'file')==2;
 end

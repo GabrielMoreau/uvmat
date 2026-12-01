@@ -156,10 +156,16 @@ else
     Xphys=-Calib.Tx_Ty_Tz(1)+X/Calib.fx_fy(1);
     Yphys=-Calib.Tx_Ty_Tz(2)+Y/Calib.fx_fy(2);
 end
-%make polynomial correction if relevant
-if isfield(Calib,'Polyfit_y')
-   Yphys= Yphys-polyval(Calib.Polyfit_y,Xphys);
-end
-if isfield(Calib,'Polyfit_x')
-   Xphys= Xphys-polyval(Calib.Polyfit_x,Xphys);
-end
+%% make polynomial correction if relevant, we should start Xphys0=Xphys;Yphys0=Yphys;
+% and get the true phys coordinates as the solution of the equations 
+% Xphys+polyval_2D(Calib.PolyCoeff_x,Xphys,Yphys)=Xphys0;
+% Yphys+polyval_2D(Calib.PolyCoeff_y,Xphys,Yphys)=Yphys0;
+%we can get an approximate solution by replacing Xphys,Yphys by Xphys0,Yphys0 in the polynomial, whis good for a small correction, then: 
+    if isfield(Calib,'PolyCoeff_y')
+        Yphys= Yphys-polyval_2D(Calib.PolyCoeff_y,Xphys,Yphys);%polyval(Calib.Polyfit_y,Xphys);
+    end
+    if isfield(Calib,'PolyCoeff_x')
+        Xphys=Xphys-polyval_2D(Calib.PolyCoeff_x,Xphys,Yphys);%polyval(Calib.Polyfit_x,Xphys);
+    end
+% A more precise method should relay on an iterative process, using for
+% instance the Matlab function fsolve

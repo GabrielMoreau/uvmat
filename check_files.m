@@ -88,9 +88,7 @@ list_fct_uvmat={...
     'command_load_python';% creates the command strings for loading Python
     'compile';...% compile a Matlab function, create a binary in a subdirectory /bin
     'concentration';...%transform LIF images to dye concentration images
-    'copyfields';...% copy fields between two matlab structures
-    'create_grid';...% called by the GUI geometry_calib to create a physical grid
-    'create_grid.fig';...% GUI corresponding to create_grid.m
+    'copyfields';...% copy fields between two matlab structures    
     'dir_scan';... % scan the structure of the directory tree (for editxml.m)
     'disp_uvmat';...% display a message using  msgbox_uvmat or on the log file in batch mode
     'editxml';...% display and edit xml files using a xls schema
@@ -145,9 +143,7 @@ list_fct_uvmat={...
     'read_xls';...%read excel files containing the list of the experiments
     'rename_indexing';...% add an index to a name, or increment an existing index, if the proposed Name (char string) already exists in the list ListName (cell)
     'rodrigues';...Transform rotation matrix into rotation vector and viceversa (from JEAN-YVES BOUGUET, Caltech)
-    'script_reinit';...% suppress the personal parameter file 'uvmat_perso.mat'
-    'rotate_points';...%'rotate_points': associated with GUI rotate_points.fig to introduce (2D) rotation parameters
-    'rotate_points.fig';...
+    'script_reinit';...% suppress the personal parameter file 'uvmat_perso.mat'   
     'rotate_vector';...%calculate the components of the unit vector norm_plane normal to the plane
     'round_uvmat';...% provide a simple round value of Val of the form  1, 2 , 5 *10^n
     'scan_file_series';...% will replace 'find_file_series':analyse an input file and find the corresponding file series
@@ -169,10 +165,7 @@ list_fct_uvmat={...
     'tps_coeff';...% calculate the thin plate spline (tps) coefficients
     'tps_coeff_field';...% calculate the thin plate spline (tps) coefficients with subdomains for a field structure
     'tps_eval';... %calculate the thin plate spline (tps) interpolation at a set of points
-    'tps_eval_dxy';...% calculate the derivatives of thin plate spline (tps) interpolation at a set of points (limited to the 2D case)
-    'translate_points';...% associated with GUI translate_points.fig to display translation parameters
-    'translate_points.fig';...
-    'uigetfile_uvmat';... browser, and display of directories, faster than the Matlab fct uigetfile
+    'tps_eval_dxy';...% calculate the derivatives of thin plate spline (tps) interpolation at a set of points (limited to the 2D case)    
     'update_imadoc';...  %update the ImaDoc xml file
     'uvmat';...% master function for file scanning and visualisation of 2D fields
     'uvmat.fig';...  %interface for uvmat

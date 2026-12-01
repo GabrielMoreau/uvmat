@@ -439,17 +439,19 @@ hbrowse_data=findobj(allchild(0),'Name','browse_data');
 if isvalid(hbrowse_data)
     AppData=hbrowse_data.RunningAppInstance;
     %  AppData.OpenFile.BusyAction='cancel';
-    AppData.ListOptions.Value='pick data';
+    AppData.ListOptions.Value='pick a file in the input series';
     uistack(hbrowse_data,'up')
 else
-    AppData=browse_data_app(fileparts(oldfile),'pick data');% open data browser
+    AppData=browse_data_app(fileparts(oldfile),'pick a file in the input series');% open data browser
     hbrowse_data=AppData.browse_data_fig;
 end
-AppData.Series.Visible='on';
+AppData.ProcessFile.Visible='on';
 waitfor(hbrowse_data,'Tag','ProcessFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-InputFile=AppData.OpenFile.UserData;
+[ListPath, ListSubdir,DataSeries]=read_browsedata (AppData);
+InputFile=fullfile(ListPath, ListSubdir,DataSeries);
+%InputFile=AppData.ProcessFile.UserData;
 AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
-AppData.Series.Visible='off';
+AppData.ProcessFile.Visible='off';
 if ~isempty(InputFile)
     display_file_name(handles,InputFile,'one')
 end
@@ -489,11 +491,11 @@ else
     AppData=browse_data_app(fileparts(oldfile),'pick data');% open data browser
     hbrowse_data=AppData.browse_data_fig;
 end
-AppData.Series.Visible='on';
+AppData.ProcessFile.Visible='on';
 waitfor(hbrowse_data,'Tag','ProcessFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-InputFile=AppData.OpenFile.UserData;
+InputFile=AppData.ProcessFile.UserData;
 AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
-AppData.Series.Visible='off';
+AppData.ProcessFile.Visible='off';
 if ~isempty(InputFile)
     display_file_name(handles,InputFile,'append')
 end
@@ -668,13 +670,30 @@ for iview=1:nbview
     end
     %if ~Param.Relabel && all(isnan(Param.ref_i_list)) % if no file is found on line #iview, open a browser
     if isempty(Param.FileInfo.FileName) % if no file is found on line #iview, open a browser
-        InputFile=uigetfile_uvmat(['wrong input at line ' num2str(iview) ':pick a new input file'],Param.FilePath);
-        if isempty(InputFile)
-            errormsg='no input file entered';
-            return
-        else
-            display_file_name(handles,InputFile,iview)% update the table of input file series #iview, then will call update_rootinfo
+        hbrowse_data=findobj(allchild(0),'Name','browse_data');
+%         if isvalid(hbrowse_data)
+%             AppData=hbrowse_data.RunningAppInstance;
+%             AppData.ListOptions.Value='pick data';
+%             uistack(hbrowse_data,'up')
+%         else
+            AppData=browse_data_app(Param.FilePath);% open data browser
+            hbrowse_data=AppData.browse_data_fig;
+%         end
+        AppData.ProcessFile.Visible='on';
+        waitfor(hbrowse_data,'Tag','ProcessFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
+        InputFile=AppData.ProcessFile.UserData;
+        AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
+        AppData.ProcessFile.Visible='off';
+        if ~isempty(InputFile)
+        display_file_name(handles,InputFile,iview)% update the table of input file series #iview, then will call update_rootinfo
         end
+        %         InputFile=uigetfile_uvmat(['wrong input at line ' num2str(iview) ':pick a new input file'],Param.FilePath);
+        %         if isempty(InputFile)
+        %             errormsg='no input file entered';
+        %             return
+        %         else
+        %             display_file_name(handles,InputFile,iview)% update the table of input file series #iview, then will call update_rootinfo
+        %         end
     else
         % define the path for the output files
         [InputPath,Device,DeviceExt]=fileparts(InputTable{1,1});
@@ -1534,6 +1553,7 @@ function errormsg=launch_action(handles)
 
 %% read the data on the GUI series
 Param=read_GUI_series(handles); % displayed parameters
+
 SeriesData=get(handles.series,'UserData'); % hidden parameters
 if isfield(SeriesData,'TransformInput')
     Param.TransformInput=SeriesData.TransformInput;
@@ -1681,7 +1701,8 @@ if ~isfield(Param.IndexRange,'NbSlice')
 end
 
 %% Look for processing on multiple experiments set by the GUI browse_data
-NbExp=1;% initiate the number of experiments set by the GUI browse_data, =1 otherwise
+NbExp=1;% initiate the number of experiments set by the GUI browse_data, =1 otherwiseParam.IndexRange
+Param.IndexRange_0=Param.IndexRange;% keep for replicate mode
 if get(handles.Replicate,'Value')
     InputList=get_input_table;
     ListPath{1}=InputList.InputTable_1.Data(:,1);
@@ -1732,6 +1753,7 @@ end
 
 for iexp=1:NbExp
     if get(handles.Replicate,'Value')
+        Param.IndexRange=Param.IndexRange_0; %reinitialise the index range
         if ~strcmp(get(handles.RUN,'BusyAction'),'queue')% allow for STOP action
             disp('program stopped by user')
             return
@@ -3530,11 +3552,12 @@ else
     AppData=browse_data_app(fileparts(oldfile),'pick xml config file (in /0_XML)');% open data browser
     hbrowse_data=AppData.browse_data_fig;
 end
-AppData.Series.Visible='on';
+AppData.ProcessFile.Visible='on';
+AppData.ProcessFile.Text='import xml';
 waitfor(hbrowse_data,'Tag','ProcessFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-filexml=AppData.OpenFile.UserData;
+filexml=AppData.ProcessFile.UserData;
 AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
-AppData.Series.Visible='off';
+AppData.ProcessFile.Visible='off';
 % 
 if isempty(filexml), return, end % quit function if an xml file has not been opened
 
@@ -4024,18 +4047,12 @@ else
     disp('format: R/W=run/wait, time lapsed, R=nbre of cores,W=walltime')
     disp(ss)
 end
+commandwindow;% bring matlab command window to the top
 
 %------------------------------------------------------------------------
 function OutputSubDir_Callback(hObject, eventdata, handles)
 %------------------------------------------------------------------------
 set(handles.OutputSubDir,'BackgroundColor',[1 1 1])
-
-
-% --- Executes on button press in CheckOverwrite.
-function CheckOverwrite_Callback(hObject, eventdata, handles)
-
-% --- Executes on button press in TestCPUTime.
-function TestCPUTime_Callback(hObject, eventdata, handles)
 
 %------------------------------------------------------------------------
 % --- Executes on button press in DiskQuota.
@@ -4043,6 +4060,7 @@ function DiskQuota_Callback(hObject, eventdata, handles)
 %------------------------------------------------------------------------
 SeriesData=get(handles.series,'UserData');
 system(SeriesData.DiskQuotaCmd)
+commandwindow;% bring matlab command window to the top
 
 %------------------------------------------------------------------------
 % --- Executes on button press in Replicate.
@@ -4050,30 +4068,12 @@ function Replicate_Callback(hObject, eventdata, handles)
 %------------------------------------------------------------------------
 if get(handles.Replicate,'Value')
     InputTable=get(handles.InputTable,'Data');
-%     %for ilist=1:size(InputTable,1)
-%         InputDir{1}=fullfile(InputTable{1,1},InputTable{1,2});
-%     %end
-%         if size(InputTable,1)>=2
            get_input_table(InputTable);
-%         else
-%     browse_data(InputDir)
-%     if size(InputTable,1)>=2
-%         InputDir{1}=fullfile(InputTable{2,1},InputTable{2,2});
-%          browse_data_2(InputDir)
-%      end
-else
-    hh=findobj(allchild(0),'Tag','browse_data');
-    if isvalid(hh)
-        delete(hh)
-    end
+else %replicate desactivated
     hh=findobj(allchild(0),'Tag','InputTableApp');
     if isvalid(hh)
         delete(hh)
     end
-%     hh=findobj(allchild(0),'Tag','browse_data_2');
-%     if ~isempty(hh)
-%         delete(hh)
-%     end
 end
 
 %------------------------------------------------------------------------
@@ -4115,5 +4115,5 @@ if CheckRelabel
         end
     end
 end
-check_input_file_series(handles,CheckRelabel)% check the min and max relabeled indices, or original ones if CheckRelabel=false
+check_input_file_series(handles)% check the min and max relabeled indices, or original ones if CheckRelabel=false
 ActionInput_Callback([],[], handles)% %% enable menus (field, vel type,...), in accordance with the current action function

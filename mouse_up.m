@@ -340,19 +340,20 @@ end
 
 %% editing calibration point
 if ~CheckZoom && isfield(AxeData,'Drawing') && isequal(AxeData.Drawing,'calibration')
-    h_geometry_calib=findobj(allchild(0),'tag','geometry_calib'); %find the geomterty_calib GUI
+    h_geometry_calib=findobj(allchild(0),'Name','geometry_calib'); %find the geomterty_calib GUI
     if ~isempty(h_geometry_calib)
-        hh_geometry_calib=guidata(h_geometry_calib);
-        edit_test=get(hh_geometry_calib.CheckEnableMouse,'Value');
+        AppData=h_geometry_calib.RunningAppInstance;
+        %hh_geometry_calib=guidata(h_geometry_calib);
+        edit_test=AppData.CheckEnableMouse.Value;
         hh=findobj(hcurrentaxes,'tag','calib_points');%look for handle of calibration points
         if ~isempty(hh) && edit_test
             index_point=get(hh,'UserData');
             set(hh,'UserData',[])%remove edit mode
-            h_ListCoord=hh_geometry_calib.ListCoord; %handles of the coordinate list
-            Coord=get(h_ListCoord,'Data');
-            Coord(index_point,4)=xy(1,1);
-            Coord(index_point,5)=xy(1,2);
-            set(h_ListCoord,'Data',Coord)
+            %h_ListCoord=AppData.ListCoord; %handles of the coordinate list
+    
+            AppData.ListCoord.Data(index_point,4)=xy(1,1);
+            AppData.ListCoord.Data(index_point,5)=xy(1,2);
+            Coord=AppData.ListCoord.Data;
             set(hh,'XData',Coord(:,4))
             set(hh,'YData',Coord(:,5))
         end

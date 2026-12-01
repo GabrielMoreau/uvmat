@@ -151,6 +151,9 @@ for iview=1:NbView
     FirstFileName=fullfile_indices(FullRootFile,Param.InputTable{iview,5},Param.InputTable{iview,4},i1,i2,j1,j2);%get first file name
     FileInfo{iview}=get_file_info(FirstFileName);
     FileType{iview}=FileInfo{iview}.FileType;
+    NbSlice=XmlData{iview}.Slice.NbSlice;
+    ZIndex=mod(i1-1,NbSlice)+1;%Zindex for phys transform
+    Plane{iview}=XmlData{iview}.Slice.SliceCoord(ZIndex,:);
 end
 if ~isempty(hdisp),delete(hdisp),end
 
@@ -163,14 +166,12 @@ if ~isfield(XmlData{2},'GeometryCalib')
     disp_uvmat('ERROR','no geometric calibration available for image B',checkrun)
     return
 end
-
-Plane_A=XmlData{1}.Slice.SliceCoord;
-Plane_B=XmlData{2}.Slice.SliceCoord;
-if ~isequal(Plane_A,Plane_B)
+if ~isequal(Plane{1},Plane{2})
     disp_uvmat('ERROR','the two views are not in the same reference plane',checkrun)
     return
 end
-Zref=Plane_A(3); % reference z position (no tilt assumed)
+Zref=Plane{1}(3); % reference z position (no tilt assumed)
+CheckZFieldRecord=false;% Zref will be recorded as global attribute, except is a Z field is introduced as third input line
 
 %% grid of physical positions (given by projection plane)
 if ~Param.CheckObject
@@ -229,6 +230,7 @@ if NbView==3
             if isfield(Data_shift,'Zshift')
                 Zshift_interpolant= scatteredInterpolant(Coord,Data_shift.Zshift(ind_good),'linear','linear');
                 Zshift=Zshift_interpolant(XI,YI);
+                CheckZFieldRecord=true; % Z field will be recorded
             end
             Xshift=Xshift_interpolant(XI,YI);% shift interpolated on the phys grid
             Yshift=Yshift_interpolant(XI,YI);
@@ -294,8 +296,13 @@ else
 end
 
 MergeData.ListVarName={'coord_x','coord_y','U','V','W','Error'};
-MergeData.VarDimName={'coord_x','coord_y',{'coord_y','coord_x'},{'coord_y','coord_x'}...
-    {'coord_y','coord_x'},{'coord_y','coord_x'}};
+if CheckZFieldRecord
+    MergeData.ListVarName=[MergeData.ListVarName {'Z'}];
+else
+    MergeData.ListGlobalAttribute=[MergeData.ListGlobalAttribute {'Z'}];
+end
+CoordCell{1}={'coord_y','coord_x'};
+MergeData.VarDimName=['coord_x','coord_y',repmat(CoordCell,1,numel(MergeData.ListVarName)-2)];
 MergeData.VarAttribute{1}.Role='coord_x';
 MergeData.VarAttribute{2}.Role='coord_y';
 MergeData.VarAttribute{3}.Role='vector_x';
@@ -324,7 +331,7 @@ for index_i=Index_i_series
 
         %%%%%%%%%%%%%%%% loop on views (input lines) %%%%%%%%%%%%%%%%
         Data=cell(1,NbView);%initiate the set Data
-
+        FullInputFile=cell(2,1);
         for iview=1:2
             %% reading input file(s)
             % generating the name of the input field
@@ -336,7 +343,7 @@ for index_i=Index_i_series
 
             [Data{iview},~,errormsg]=read_civdata(FullInputFile{iview},{'vec(U,V)'},VelType);
             if isempty(errormsg)
-                disp([FullInputFile ' read'])
+                disp([FullInputFile{iview} ' read'])
             else
                 disp_uvmat('ERROR',['ERROR in civ2vel_3C/read_field/' errormsg],checkrun)
                 return
@@ -354,13 +361,19 @@ for index_i=Index_i_series
                 disp_uvmat('ERROR','Dt undefined or not synchronous',checkrun)
                 return
             end
+            ZIndex=mod(i1-1,NbSlice)+1;%Zindex for phys transform, multilevel mode (volume scan implenot yet implemented)
+            Plane{iview}=XmlData{iview}.Slice.SliceCoord(ZIndex,:);
+            Zref(iview)=Plane{iview}(3);
+        end
+        if Zref(1)~=Zref(2)
+            disp('unconsistent z positions')
+            return
         end
         MergeData.InputFileA=FullInputFile{1};
          MergeData.InputFileB=FullInputFile{2};
-        ZI=Zref*ones(size(XI,1),size(XI,2));
+        ZI=Zref(1)*ones(size(XI,1),size(XI,2));
 
         %% get the image coordinates of the input physical grid on each view
-
         if NbView==3 % introduce corrections obtained from series/stereo_civ
             XIa=XI-0.5*Xshift;% uncorrected phys coordinates in view a corresponding to XI
             XIb=XI+0.5*Xshift;% uncorrected phys coordinates in view b corresponding to XI
@@ -368,15 +381,14 @@ for index_i=Index_i_series
             YIb=YI+0.5*Yshift;% uncorrected phys coordinates in view b corresponding to YI
             if isfield (Data_shift,'Zshift')
                 ZI=ZI+Zshift;% Z position at points XI, YI
+               MergeData.Z=ZI;
             end
-
             [Xa,Ya]=px_XYZ(XmlData{1}.GeometryCalib,[],XIa,YIa,ZI);% set of image coordinates on view a
             [Xb,Yb]=px_XYZ(XmlData{2}.GeometryCalib,[],XIb,YIb,ZI);% set of image coordinates on view b
         else % get the image coordinates directly using calibration of each view
             [Xa,Ya]=px_XYZ(XmlData{1}.GeometryCalib,[],XI,YI,ZI);% set of image coordinates on view a
             [Xb,Yb]=px_XYZ(XmlData{2}.GeometryCalib,[],XI,YI,ZI);% set of image coordinates on view b
         end
-        MergeData.Z=ZI;
 
         %% remove vectors flaged as false from each input field
         if isfield(Data{1},'FF') % FF is present, remove false vector from the first field
@@ -480,9 +492,9 @@ for index_i=Index_i_series
         mfx=(XmlData{1}.GeometryCalib.fx_fy(1)+XmlData{2}.GeometryCalib.fx_fy(1))/2;
         mfy=(XmlData{1}.GeometryCalib.fx_fy(2)+XmlData{2}.GeometryCalib.fx_fy(2))/2;
         Error=0.25*(mfx+mfy)*sqrt(sum(Error.^2,3));
-        MergeData.U(Error>1)=NaN;%suppress vectors which are not with reasonable error range estimated as 1 pixel
-        MergeData.V(Error>1)=NaN;
-        MergeData.W(Error>1)=NaN;
+%         MergeData.U(Error>1)=NaN;%suppress vectors which are not with reasonable error range estimated as 1 pixel
+%         MergeData.V(Error>1)=NaN;
+%         MergeData.W(Error>1)=NaN;
 
         %% rescale the data for storage as integers
         if ~isnan(scale_factor_inv_uv) && ~isempty(scale_factor_inv_uv)
@@ -504,7 +516,11 @@ for index_i=Index_i_series
         MergeData.U=reshape(MergeData.U,Npy,Npx);
         MergeData.V=reshape(MergeData.V,Npy,Npx);
         MergeData.W=reshape(MergeData.W,Npy,Npx);
+        if CheckZFieldRecord
         MergeData.Z=reshape(MergeData.Z,Npy,Npx);
+        else
+            MergeData.Z=Zref(1);
+        end
         errormsg=struct2nc(OutputFile,MergeData);%save result file
         if isempty(errormsg)
             disp(['output file ' OutputFile ' written'])

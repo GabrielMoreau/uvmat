@@ -285,6 +285,16 @@ if NbRack>1
     ListGlobalAttributeCommon=[ListGlobalAttributeCommon {'NbRack'}];
     Data.NbRack=NbRack;
 end
+if Param.ActionInput.CheckMask
+     ListGlobalAttributeCommon=[ListGlobalAttributeCommon {'MaskName'}];
+end
+if Param.ActionInput.CheckBackground
+     ListGlobalAttributeCommon=[ListGlobalAttributeCommon {'BackgroundName'}];
+end
+if Param.ActionInput.CheckRescale
+     ListGlobalAttributeCommon=[ListGlobalAttributeCommon {'Maxtanh'}];
+     Data.Maxtanh=num2str(Param.ActionInput.Maxtanh);
+end
 
 %% Initialisation and possible grid file for positions and correlation boxes
 maskoldname='';% initiate the mask name
@@ -494,6 +504,7 @@ for ifield=1:NbField
         %% get background image name if requested
         if isfield(Param.ActionInput,'CheckBackground') && Param.ActionInput.CheckBackground
             backgroundname=get_background_name(BkgndRootName,floor((i1_civ1+i2_civ1)/2),j1_civ1,NbSlice,CheckVolumeScan,IndexPeriod);
+            Data.BackgroundName=backgroundname;
             if ~strcmp(backgroundoldname,backgroundname)% background image needs to be read
                 BackgroundImage=uint16(imread(backgroundname));%update the background, an store it for future use
                 backgroundoldname=backgroundname;% preserve the name for next iteration (to avoid reading the background image again)
@@ -559,6 +570,7 @@ for ifield=1:NbField
             end
             CheckVolumeScan=strcmp(NomTypeNc,'_1-2_1');
             maskname=get_mask_name(MaskRootName,i1_civ1,j1,NbSlice,CheckVolumeScan);
+            Data.MaskName=maskname;
             if strcmp(maskoldname,maskname)% mask exist, not already read in civ1
                 par_civ1.Mask=mask; %use mask already opened
             else
@@ -586,9 +598,9 @@ for ifield=1:NbField
         for ilist=1:length(list_param)
             Data.(Civ1_param{5+ilist})=Param.ActionInput.Civ1.(list_param{ilist});
         end
-        if isfield( Data,'Civ1_Background')
-            Data.Civ1_Background=backgroundname;% update with the relevant background used
-        end
+%         if isfield( Data,'Civ1_Background')
+%             Data.Background=backgroundname;% update with the relevant background used
+%         end
         Data.ListGlobalAttribute=[Data.ListGlobalAttribute Civ1_param];
         Data.CivStage=1;
 
@@ -744,6 +756,7 @@ for ifield=1:NbField
             % get background image name if requested
             if isfield(Param.ActionInput,'CheckBackground') && Param.ActionInput.CheckBackground
                 backgroundname=get_background_name(BkgndRootName,floor((i1_civ2+i2_civ2)/2),j1_civ2,NbSlice,CheckVolumeScan,IndexPeriod);
+                Data.BackgroundName=backgroundname;
                 if ~strcmp(backgroundoldname,backgroundname)% background image needs to be read
                     BackgroundImage=uint16(imread(backgroundname));%update the background, an store it for future use
                     backgroundoldname=backgroundname;% preserve the name for next iteration (to avoid reading the background image again)
