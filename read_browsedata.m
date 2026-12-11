@@ -5,13 +5,21 @@ ListExp=AppData.ListExperiments.Value;
 ListDevices=AppData.ListDevices.Value;
 ListDataSeries=AppData.DataSeries.Data;
 DataIndices=AppData.DataSeries.Selection;
-if ~isempty(ListDataSeries)
-    ListDataSeries=ListDataSeries(DataIndices,1);
-end
+
 if ~AppData.CheckMultiselect.Value
     ListPath=fullfile(SourceDir,regexprep(AppData.ListExperiments.Value,'^\+/',''));
     ListSubdir=regexprep(AppData.ListDevices.Value,'^\+/','');
+    if isempty(DataIndices)
+        ListDataSeries='';
+    else
+        ListDataSeries=AppData.DataSeries.Data{DataIndices,1};
+    end
 else
+    if isempty(DataIndices)
+        ListDataSeries={};
+    else
+        ListDataSeries=ListDataSeries(DataIndices,1);
+    end
     NbExp=0; % counter of the number of experiments set by the GUI browse_data
     for iexp=1:numel(ListExp)
         if ~isempty(regexp(ListExp{iexp},'^\+/', 'once'))% if it is a folder

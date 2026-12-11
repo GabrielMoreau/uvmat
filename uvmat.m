@@ -543,7 +543,12 @@ if ~ischar(eventdata)% uvmat not called by browse_data
         hbrowse_data=AppData.browse_data_fig;
     end
     waitfor(hbrowse_data,'Tag','DisplayFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-    InputFile=AppData.ViewFile.UserData;
+    if ~isvalid(hbrowse_data)
+        return
+    end
+    [ListPath, ListSubdir,DataSeries]=read_browsedata (AppData);   
+   InputFile=fullfile(ListPath, ListSubdir,DataSeries);
+    %InputFile=AppData.ViewFile.UserData;
     AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
 else
        InputFile=eventdata;% uvmat has been activated by data_browser_app and transferred the file name in the variable 'eventdata'
@@ -2514,8 +2519,8 @@ if isempty(ref_i_list)
     errormsg='empty input file series';
     return
 end
- nbfield_i=ref_i_list(end);
- nbfield_j=ref_j_list(end);
+nbfield_i=ref_i_list(end);
+nbfield_j=ref_j_list(end);
 
 %% record info in UserData of the figure uvmat
 UvData=get(handles.uvmat,'UserData');%huvmat=handles of the uvmat interface
@@ -2533,21 +2538,32 @@ UvData.j2_list{input_line}=j2_list;
 %% read timing and total frame number from the current file (e.g. movie files)
 ColorType='falsecolor'; %default
 if isfield(XmlData,'TimeUnit')&& ~isempty(XmlData.TimeUnit)
-            TimeUnit=XmlData.TimeUnit;
+    TimeUnit=XmlData.TimeUnit;
 end
 if isfield(XmlData,'Time')&& ~isempty(XmlData.Time)
-            TimeName='xml';%Time possibly documented by the xml file (but priority to the opened file if available)
+    TimeName='xml';%Time possibly documented by the xml file (but priority to the opened file if available)
 end
 if CheckRelabel
-    i1=str2double(get(handles.FileIndex,'String'));
-    if isnan(i1)
-        i1=1;
-    else
-        FirstFileIndex=1;
-        if isfield(XmlData.FileSeries,'FirstFileIndex')
-            FirstFileIndex=XmlData.FileSeries.FirstFileIndex;
+    FileIndex=find(strcmp(FileName,XmlData.FileSeries.FileName));%index of the input file in the list
+    if isempty(FileIndex)
+        i1=1;%default
+        r=regexp(get(handles.FileIndex,'String'),'(?<num1>\d+)$','names');% search numerical string at the end (\d =digit char)
+        if ~isempty(r)
+            FileIndex=str2double(r.num1);
+            if iscell(XmlData.FileSeries.FileName)
+                LastFileName=XmlData.FileSeries.FileName{end};
+                NbFiles=numel(XmlData.FileSeries.FileName);
+            else
+                LastFileName=XmlData.FileSeries.FileName;
+                NbFiles=1;
+            end
+            r=regexp(LastFileName,'(?<num1>\d+)\.\w+$','names');% last file index
+            if ~isempty(r)
+                i1=XmlData.FileSeries.NbFramePerFile*(NbFiles+FileIndex-str2double(r.num1)-1)+1;
+            end
         end
-        i1=(i1-FirstFileIndex)*XmlData.FileSeries.NbFramePerFile+1;%frame index deduced from input file index
+    else% explicit list of files  names
+        i1=(FileIndex-1)*XmlData.FileSeries.NbFramePerFile+1;
     end
     if isfield(XmlData,'Time') && size(XmlData.Time,2)>1%
         nbfield_j=size(XmlData.Time,1)-1;
@@ -4793,7 +4809,10 @@ switch field
             FileName=[RootPath '/' SubDir '/' RootFile FileIndices FileExt];
         end
         GetFieldData=get_field(FileName,ParamIn);% inport field names from the GUI get_field
-
+        if isempty(GetFieldData)
+            msgbox_uvmat('ERROR','no field entered for display in uvmat')
+            return
+        end
         FieldList={};
         VecColorList={''};
         XName='';

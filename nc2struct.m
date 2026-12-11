@@ -284,9 +284,12 @@ if  ~isempty(ListVarName)
         %rescale according to scale factor iin case of storage as integer
         if isfield(Data,'VarAttribute') && numel(Data.VarAttribute)>=ivar && isfield(Data.VarAttribute{ivar},'scale_factor')
            if xtype(var_index(ivar))==3 %(in16 array)
-                detect_nan=find(Data.(VarName)==intmax('int16'));
+                detect_nan=(Data.(VarName)==intmax('int16'))|(Data.(VarName)==intmin('int16'));
                Data.(VarName)=Data.VarAttribute{ivar}.scale_factor *double(Data.(VarName));
                Data.(VarName)(detect_nan)=NaN;
+               if isfield(Data.VarAttribute{ivar},'add_offset')
+                   Data.(VarName)=Data.(VarName)+Data.VarAttribute{ivar}.add_offset;
+               end
            else
                Data.(VarName)=Data.VarAttribute{ivar}.scale_factor *double(Data.(VarName));
            end

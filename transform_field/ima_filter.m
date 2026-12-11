@@ -68,11 +68,11 @@ for icell=1:numel(CellInfo)
         for ivar=1:numel(CellInfo{icell}.VarIndex)
             VarName=DataIn.ListVarName{CellInfo{icell}.VarIndex(ivar)};
             if isfloat(DataIn.(VarName))
-                DataOut.(VarName)=DataIn.(VarName)-ilter2_uvmat(Mfiltre,DataIn.(VarName));
+                DataOut.(VarName)=filter2_uvmat(Mfiltre,DataIn.(VarName));
             else
                 Atype=class(DataIn.(VarName));% detect integer 8 or 16 bits
                 if numel(size(DataIn.(VarName)))==3% color images
-                    DataOut.(VarName)=DataIn.(VarName)-filter2(Mfiltre,sum(DataIn.(VarName),3));%filter the input image, after summation on the color component (for color images)
+                    DataOut.(VarName)=filter2(Mfiltre,sum(DataIn.(VarName),3));%filter the input image, after summation on the color component (for color images)
                     DataOut.(VarName)=uint16(DataOut.(VarName)); %transform to 16 bit images
                 else
                     DataOut.(VarName)=DataIn.(VarName)-filter2(Mfiltre,DataIn.(VarName));

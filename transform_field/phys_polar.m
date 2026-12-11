@@ -480,7 +480,7 @@ for icell=1:length(A)
             Z=Z-(norm_plane(1)*(X-SliceCoord(1))+norm_plane(2)*(Y-SliceCoord(2)))/norm_plane(3); 
             end
         end
-        [XIMA,YIMA]=px_XYZ(CalibIn{icell},X,Y,Z);%corresponding image indices for each point in the real space grid
+        [XIMA,YIMA]=px_XYZ(CalibIn{icell},[],X,Y,Z);%corresponding image indices for each point in the real space grid
     end
     Dx=(coord_x{icell}(end)-coord_x{icell}(1))/(npx(icell)-1);
     Dy=(coord_y{icell}(end)-coord_y{icell}(1))/(npy(icell)-1);

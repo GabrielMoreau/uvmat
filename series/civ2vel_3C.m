@@ -492,9 +492,9 @@ for index_i=Index_i_series
         mfx=(XmlData{1}.GeometryCalib.fx_fy(1)+XmlData{2}.GeometryCalib.fx_fy(1))/2;
         mfy=(XmlData{1}.GeometryCalib.fx_fy(2)+XmlData{2}.GeometryCalib.fx_fy(2))/2;
         Error=0.25*(mfx+mfy)*sqrt(sum(Error.^2,3));
-%         MergeData.U(Error>1)=NaN;%suppress vectors which are not with reasonable error range estimated as 1 pixel
-%         MergeData.V(Error>1)=NaN;
-%         MergeData.W(Error>1)=NaN;
+        MergeData.U(Error>1)=NaN;%suppress vectors which are not with reasonable error range estimated as 1 pixel
+        MergeData.V(Error>1)=NaN;
+        MergeData.W(Error>1)=NaN;
 
         %% rescale the data for storage as integers
         if ~isnan(scale_factor_inv_uv) && ~isempty(scale_factor_inv_uv)

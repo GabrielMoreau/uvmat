@@ -12,10 +12,18 @@
       <NbDtk> 199 </NbDtk> <!-- nbre of volume pairs-->    
     </BurstTiming>
   </Camera>
-  <FileSeries> <!--example of documentation for images grouped in multi image files-->
-	   <Convention>PCO</Convention>
-	   <RootName>im</RootName> 
-	   <FirstFileIndex>0</FirstFileIndex>
-	   <NbFramePerFile>281</NbFramePerFile>
+   <FileSeries><!--example of documentation for images grouped in multi image files-->
+      <Convention>
+         PCO
+      </Convention>
+      <NbFramePerFile>
+         193
+      </NbFramePerFile>
+      <FileName i="1">
+         im.tif
+      </FileName>
+      <FileName i="2">
+         im@0001.tif
+      </FileName>
    </FileSeries>
 </ImaDoc>

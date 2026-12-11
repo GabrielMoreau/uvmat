@@ -137,12 +137,13 @@ switch FileExt
         installToolboxIRCAM
         [~,InfoArray]=readIRCam(FileName,'HeadersOnly',true);
         FileInfo.FileType='telopsIR';
-        FileInfo.Height=InfoArray(1).Height;
-        FileInfo.Width=InfoArray(1).Width;
+        FileInfo.Height=double(InfoArray(1).Height);
+        FileInfo.Width=double(InfoArray(1).Width);
         FileInfo.FrameRate=InfoArray(1).AcquisitionFrameRate;
         FileInfo.NumberOfFrames=numel(InfoArray);
         FileInfo.TimeName='video';
-        Path=fileparts(FileName);% look for the xml file to document theb file series
+        FileInfo.DateTimeStartUTC=datetime(InfoArray(1).POSIXTime,'ConvertFrom','posixtime','TimeZone','UTC');
+        Path=fileparts(FileName);% look for the xml file to document the file series
         [~,~,DirExt]=fileparts(Path);
         if ~isempty(DirExt)
             disp(['ERROR: change the name of the folder containing the image files: no file extension ' DirExt])

@@ -671,17 +671,20 @@ for iview=1:nbview
     %if ~Param.Relabel && all(isnan(Param.ref_i_list)) % if no file is found on line #iview, open a browser
     if isempty(Param.FileInfo.FileName) % if no file is found on line #iview, open a browser
         hbrowse_data=findobj(allchild(0),'Name','browse_data');
-%         if isvalid(hbrowse_data)
-%             AppData=hbrowse_data.RunningAppInstance;
-%             AppData.ListOptions.Value='pick data';
-%             uistack(hbrowse_data,'up')
-%         else
+        if isvalid(hbrowse_data)
+            AppData=hbrowse_data.RunningAppInstance;
+
+            uistack(hbrowse_data,'up')
+        else
             AppData=browse_data_app(Param.FilePath);% open data browser
             hbrowse_data=AppData.browse_data_fig;
-%         end
+            AppData.ListOptions.Value='invalid input, pick a data file to process';
+         end
         AppData.ProcessFile.Visible='on';
         waitfor(hbrowse_data,'Tag','ProcessFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-        InputFile=AppData.ProcessFile.UserData;
+        [ListPath, ListSubdir]=read_browsedata (AppData);
+        InputFile=fullfile(ListPath, ListSubdir);
+        %InputFile=AppData.ProcessFile.UserData;
         AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
         AppData.ProcessFile.Visible='off';
         if ~isempty(InputFile)
@@ -1373,10 +1376,6 @@ num_last_i_Callback(hObject, eventdata, handles)
 %------------------------------------------------------------------------
 function num_last_i_Callback(hObject, eventdata, handles)
 %------------------------------------------------------------------------
-% SeriesData=get(handles.series,'UserData');
-% if ~isfield(SeriesData,'Time')
-%     SeriesData.Time{1}=[];
-% end
 refresh_first_last_info(handles);
 
 %------------------------------------------------------------------------
@@ -1397,7 +1396,6 @@ refresh_first_last_info(handles);
 % ---- update the displayed info after selection of  the first and last indices to process
 function refresh_first_last_info(handles)
 %------------------------------------------------------------------------
-
 first_i=str2double(get(handles.num_first_i,'String')); % first reference i index
 if isnan(first_i)
     first_i=1;
@@ -2574,12 +2572,6 @@ end
 SeriesData=get(handles.series,'UserData'); % info on the input file series
 
 if ~isfield(SeriesData,'FileInfo')||~isequal(get(handles.REFRESH,'BackgroundColor'),[1 0 0])
-%     if isfield(ParamOut,'ActionInput')
-%         ParamOut.ActionInput.Program=ActionName; % record the program in ActionInput
-%         SeriesData.ActionInput=ParamOut.ActionInput;
-%         set(handles.series,'UserData',SeriesData)
-%         set(handles.ActionInput,'BackgroundColor',[1 0 0])
-%     end
     msgbox_uvmat('ERROR','input file serie(s) must be entered, press REFRESH')
     return
 elseif isequal(get(handles.RUN,'BackgroundColor'),[1 1 0])
@@ -2648,7 +2640,10 @@ CheckInputFields=false; %flag for panel InputFields
 handles_coord=[handles.Coord_x handles.Coord_y handles.Coord_z handles.Coord_x_title handles.Coord_y_title handles.Coord_z_title];
 if VelTypeRequest && ~isempty(iview_civ)% if civ data are in input
     menu=set_veltype_display(SeriesData.FileInfo{iview_civ(1)}.CivStage,SeriesData.FileInfo{iview_civ(1)}.FileType);
-    set(handles.VelType,'Value',1)% set first choice by default
+    VelTypeChoice=get(handles.VelType,'Value');
+    if isempty(VelTypeChoice)||VelTypeChoice>numel(menu)
+    set(handles.VelType,'Value',1)% set first choice by default if not previously determined
+    end
     set(handles.VelType,'String',menu)
     set(handles.VelType,'Visible','on')
     set(handles.VelType_title,'Visible','on')
@@ -2844,8 +2839,6 @@ num_first_j_Callback(hObject, eventdata, handles)
 %% enable or desable j index visibility
 if strcmp(ParamOut.IndexRange_j,'off')%do not show the j index
     enable_j(handles,'off')
-% else% show j index if relevant in the input series
-%     enable_j(handles,'on',true)
 end
 
 %% NbSlice visibility
@@ -3162,28 +3155,15 @@ function TimeValue=get_time(FullFileName,FieldType,TimeName)
 %------------------------------------------------------------------------
 TimeValue=NaN;
 switch FieldType
-    % case 'civdata'
-    %     [Data,~,~,errormsg]=nc2struct(FullFileName,[]);
-    %     if isempty(errormsg)
-    %         if isfield(Data,'Time')
-    %             TimeValue=Data.Time;%new convention
-    %         else
-    %             if Data.CivStage<=3
-    %                 TimeValue=Data.Civ1_Time;%old convention
-    %             else
-    %                 TimeValue=Data.Civ2_Time;
-    %             end
-    %         end
-    %     end
     case { 'civdata','netcdf'}
         [Data,~,~,errormsg]=nc2struct(FullFileName,[]);
         if isempty(errormsg) && ~isempty(TimeName)&& isfield(Data,TimeName)
             TimeValue=Data.(TimeName);
         end
 end
-if ~isempty(errormsg)
-    msgbox_uvmat('ERROR',errormsg)
-end
+% if ~isempty(errormsg)
+%     msgbox_uvmat('ERROR',errormsg)
+% end
 
 %------------------------------------------------------------------------
 % --- Executes on selection change in FieldName_1.
@@ -3199,7 +3179,6 @@ if strcmp(field,'add_field...')
         delete(hget_field)%delete opened versions of get_field
     end
     Param=read_GUI(handles.series);
-    %InputTable=Param.InputTable(2,:);
     % check the existence of the first file in the series
     first_j=[];
     if isfield(Param.IndexRange,'first_j'); first_j=Param.IndexRange.first_j; end
@@ -3555,18 +3534,31 @@ end
 AppData.ProcessFile.Visible='on';
 AppData.ProcessFile.Text='import xml';
 waitfor(hbrowse_data,'Tag','ProcessFile')% wait for file opening action on browser, which will change the Tag to 'DisplayUvmat' and introduce the input fiel as UserData
-filexml=AppData.ProcessFile.UserData;
+[ListPath, ListSubdir,DataSeries]=read_browsedata (AppData);
 AppData.browse_data_fig.Tag='browse_data_app';% desctivate the input process after reading
 AppData.ProcessFile.Visible='off';
+
+filexml=fullfile(ListPath, ListSubdir,DataSeries);
+% filexml=AppData.ProcessFile.UserData;
+
 % 
 if isempty(filexml), return, end % quit function if an xml file has not been opened
-
+FileInfo=get_file_info(filexml);
+if ~isequal(FileInfo.FileType,'xml')
+    msgbox_uvmat('ERROR','an xml file needs to be selected in the column DataSeries')
+    return
+end
 %% fill the GUI series with the content of the xml file
 [Param,RootTag,errormsg]=xml2struct(filexml); % read the input xml file as a Matlab structure
 if ~isempty(errormsg)
     msgbox_uvmat('ERROR',errormsg);
     return
 end
+if ~strcmp(RootTag,'Series')
+    msgbox_uvmat('ERROR','the xml file does not contain input info for series, open a file in a folder 0_XLM');
+    return
+end
+
 % ask to stop current Action if button RUN is in action (another process is already running)
 if isequal(get(handles.RUN,'Value'),1)
     answer= msgbox_uvmat('INPUT_Y-N','stop current Action process?');
@@ -4067,8 +4059,13 @@ commandwindow;% bring matlab command window to the top
 function Replicate_Callback(hObject, eventdata, handles)
 %------------------------------------------------------------------------
 if get(handles.Replicate,'Value')
+    if isequal(get(handles.REFRESH,'BackgroundColor'),[ 1 0 0])
     InputTable=get(handles.InputTable,'Data');
            get_input_table(InputTable);
+    else
+        msgbox_uvmat('ERROR','first validate the series input by REFRESH')
+        set(handles.Replicate,'Value',0)
+    end
 else %replicate desactivated
     hh=findobj(allchild(0),'Tag','InputTableApp');
     if isvalid(hh)

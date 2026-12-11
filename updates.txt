@@ -1,17 +1,11 @@
-version 26.11
-geometry_calib moved to app, with relaterd changes in mouse commands and toolbox_calib folder. Polynomial adjustement introduced. 
-More systemeatic use of the app browser in uvmat, geometry_calib and series. 
-browse_data_app.mlapp: many updates, menus rename/delete introduced
-check_files: updates to take into account the modified functions
-get_field: small bug repaired
-get_file_info: minor cleaning browse_data_app.mlapp
-get_input_table.mlapp: GUI to loccect input file series.
-series: browse_data_app.mlapp introduced for inport config
-uvmat: minor cleaning
-series/civ_series_multiframe: small update and cleaning
-series/time_series: bug corrected for record of Time
-series/civ_correl: optimised multi correlation civ, not ready
-
+version 26.12
+series and get_input_table_mlapp: improve user interaction for replicate mode
+IRCAM: (Infrared camera): improved procedure of installation
+filter_tps, series/civ_series,civ_series_multiframe,civ_series_fullburst: variable 'verbose' introduced to simplify the display in batch mode 
+get_input_table.mlapp: file browser introduced
+browse_data.mlapp: delete fct improved
+civ2vel3C: criterium NaN for error<1 retintroduced (it had been desactivated for tests)
+uvmat: error msg introduced in the absence of input by get_field
 
 
 

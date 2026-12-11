@@ -11,7 +11,8 @@ function installToolbox
 % $LastChangedDate: 2014-11-03 14:16:48 -0500 (lun., 03 nov. 2014) $
 if ~exist('readIRCam.p','file')
     if ~exist('Library_IRCAM','dir')
-        unzip('Library_IRCAM.zip')
+        pathuvmat=which('uvmat');
+        unzip('Library_IRCAM.zip',fileparts(pathuvmat))
         disp('Library_IRCAM created')
     end
     root = fileparts(mfilename('fullpath'));
